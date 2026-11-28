@@ -19,7 +19,8 @@ import time
 from typing import Callable
 
 from app.core.config import settings
-from app.core.database import db_manager
+from app.core.database import db_manager, get_db
+from sqlalchemy.exc import IntegrityError
 
 # Import all endpoints
 from app.api.v1.endpoints import auth, customers
@@ -33,6 +34,7 @@ from app.api.v1.endpoints import hr
 from app.api.v1.endpoints import projects
 from app.api.v1.endpoints import pos
 from app.api.v1.endpoints import settings as settings_endpoint
+from app.api.v1.endpoints import not_implemented
 
 # Configure logging
 logging.basicConfig(
@@ -136,6 +138,30 @@ async def add_process_time_header(request: Request, call_next: Callable):
 # ========================================
 # Exception Handlers
 # ========================================
+
+# Endpoints written as Depends(db_manager.get_session) need a real session, not the
+# context manager that function returns.
+app.dependency_overrides[db_manager.get_session] = get_db
+
+
+@app.exception_handler(ValueError)
+async def value_error_handler(request: Request, exc: ValueError):
+    """Business-rule violations raised by services are client errors, not 500s."""
+    return JSONResponse(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        content={"success": False, "error": {"code": 400, "message": str(exc)}},
+    )
+
+
+@app.exception_handler(IntegrityError)
+async def integrity_error_handler(request: Request, exc: IntegrityError):
+    """Duplicate keys / missing references are conflicts, not 500s."""
+    logger.warning(f"Integrity error: {exc.orig}")
+    return JSONResponse(
+        status_code=status.HTTP_409_CONFLICT,
+        content={"success": False, "error": {"code": 409, "message": "The operation conflicts with existing data (duplicate value or missing reference)."}},
+    )
+
 
 @app.exception_handler(StarletteHTTPException)
 async def http_exception_handler(request: Request, exc: StarletteHTTPException):
@@ -281,14 +307,14 @@ api_v1_router.include_router(workflows.router)
 # Billing Module
 api_v1_router.include_router(billing.router)
 
-# HR Module
-api_v1_router.include_router(hr.router)
+# HR Module (scaffolding only: answers 501 until implemented)
+api_v1_router.include_router(not_implemented.hr_router)
 
-# Projects Module
-api_v1_router.include_router(projects.router)
+# Projects Module (scaffolding only: answers 501 until implemented)
+api_v1_router.include_router(not_implemented.projects_router)
 
-# POS Module
-api_v1_router.include_router(pos.router)
+# POS Module (scaffolding only: answers 501 until implemented)
+api_v1_router.include_router(not_implemented.pos_router)
 
 # Settings Module
 api_v1_router.include_router(settings_endpoint.router)
