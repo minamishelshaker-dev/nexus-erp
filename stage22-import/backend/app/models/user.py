@@ -343,6 +343,11 @@ class User(BaseModel, TenantMixin):
         """Backward-compatible alias for email_verified (read by older endpoints)."""
         return bool(self.email_verified)
     
+    @property
+    def last_login(self) -> Optional[datetime]:
+        """Backward-compatible alias for last_login_at (read by older endpoints)."""
+        return self.last_login_at
+    
     def has_permission(self, permission_code: str) -> bool:
         """
         Check if user has a specific permission.
