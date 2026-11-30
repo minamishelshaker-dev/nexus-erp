@@ -338,6 +338,11 @@ class User(BaseModel, TenantMixin):
             return datetime.utcnow() < self.locked_until
         return False
     
+    @property
+    def is_verified(self) -> bool:
+        """Backward-compatible alias for email_verified (read by older endpoints)."""
+        return bool(self.email_verified)
+    
     def has_permission(self, permission_code: str) -> bool:
         """
         Check if user has a specific permission.
