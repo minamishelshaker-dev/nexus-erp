@@ -24,6 +24,7 @@ from app.models.workflow import (
     Workflow, WorkflowStep, WorkflowStatus,
     WorkflowTriggerType, WorkflowStepType,
     WorkflowExecution, WorkflowExecutionStatus,
+    WorkflowStepExecution,
     WorkflowApproval, ApprovalDecision
 )
 from app.services.workflow_service import WorkflowService, TriggerEvent
@@ -140,7 +141,8 @@ async def create_workflow(
         "model_name": workflow.model_name,
         "status": workflow.status.value,
         "trigger_type": workflow.trigger_type.value,
-        "step_count": len(workflow.steps),
+        # workflow.steps is a lazy relationship: do not touch it on a fresh instance in async code
+        "step_count": len(steps_data),
         "created_at": workflow.created_at
     }
 
