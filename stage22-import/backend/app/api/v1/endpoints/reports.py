@@ -33,6 +33,18 @@ from app.services.export_service import ExportService, ExportConfig, ExportColum
 router = APIRouter(prefix="/reports", tags=["Reports"])
 
 
+async def _company_name(db: AsyncSession, current_user: User) -> Optional[str]:
+    """Tenant display name for report headers.
+
+    ``User.tenant`` is a lazy relationship and must not be touched in async code, and
+    the tenant has no ``company`` attribute, so the name is read with a query instead.
+    """
+    from sqlalchemy import select
+    from app.models.tenant import Tenant
+
+    return await db.scalar(select(Tenant.name).where(Tenant.id == current_user.tenant_id))
+
+
 # ========================================
 # Request/Response Models
 # ========================================
@@ -661,7 +673,7 @@ async def export_balance_sheet(
     file_buffer = await export.export_balance_sheet(
         report_data,
         ReportFormat(format),
-        current_user.tenant.company.name if hasattr(current_user, 'tenant') else None
+        await _company_name(db, current_user)
     )
     
     # Determine content type and filename
