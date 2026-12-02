@@ -426,6 +426,7 @@ class PurchaseInvoicePostRequest(BaseModel):
 
 class CreateReceiptFromPORequest(BaseModel):
     """Schema for creating receipt from purchase order."""
+    purchase_order_id: UUID
     date: Optional[Date] = None
     warehouse_id: Optional[UUID] = None
     location_id: Optional[UUID] = None
