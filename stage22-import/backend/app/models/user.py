@@ -38,6 +38,17 @@ import uuid
 from app.models.base import BaseModel, TenantMixin
 
 
+def _now_like(reference: datetime) -> datetime:
+    """Current time comparable with ``reference`` (timezone-aware or naive).
+
+    Columns are ``timestamptz`` so values read back are timezone-aware; comparing them
+    with a naive ``datetime.utcnow()`` raises ``TypeError``.
+    """
+    if reference.tzinfo is not None:
+        return datetime.now(reference.tzinfo)
+    return datetime.utcnow()
+
+
 class UserStatus(str, enum.Enum):
     """User account status enumeration."""
     ACTIVE = "active"
@@ -335,7 +346,7 @@ class User(BaseModel, TenantMixin):
     def is_locked(self) -> bool:
         """Check if account is currently locked."""
         if self.locked_until:
-            return datetime.utcnow() < self.locked_until
+            return _now_like(self.locked_until) < self.locked_until
         return False
     
     @property
@@ -758,7 +769,7 @@ class UserSession(BaseModel):
     @property
     def is_expired(self) -> bool:
         """Check if session has expired."""
-        return datetime.utcnow() > self.expires_at
+        return _now_like(self.expires_at) > self.expires_at
 
 
 class UserActivityLog(BaseModel):
